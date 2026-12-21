@@ -63,13 +63,6 @@ pub fn render(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyE
             this.sql.last = 0;
             recompute(this, w, cx);
             cx.notify();
-        })))
-        .child(ui::btn("sql-copy", if copied { BtnKind::CopyDone } else { BtnKind::Copy }, if copied { "已复制" } else { "复制 SQL" }, &th).on_click(cx.listener(|this, _: &gpui::ClickEvent, _w, cx| {
-            let text = this.sql.output.read(cx).text().to_string();
-            if !text.is_empty() {
-                this.copy(&text, "sql-copy", cx);
-            }
-            cx.notify();
         })));
 
     // 输入、方言或选项变化后自动重新拼接
