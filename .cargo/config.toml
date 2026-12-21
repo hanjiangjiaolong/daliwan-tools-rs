@@ -1,0 +1,6 @@
+[env]
+NASM = "F:\\daliwan-workspace\\daliwan-tools-rs\\tools\\nasm\\nasm-2.16.03\\nasm.exe"
+
+[target.x86_64-pc-windows-msvc]
+# /FILEALIGN:512 减少 MSVC 链接器默认 4KB 节对齐造成的零填充，配合 ICF 合并相同函数体
+rustflags = ["-C", "link-arg=/FILEALIGN:512", "-C", "link-arg=/OPT:ICF=1"]

@@ -1,0 +1,13 @@
+# 构建产物
+/target/
+
+# 下载的构建工具（NASM 等，按 .cargo/config.toml 放置，不入库）
+/tools/nasm/
+
+# 本地环境与工作记录
+/.workbuddy/
+
+# 操作系统/编辑器杂项
+.DS_Store
+Thumbs.db
+*.swp
