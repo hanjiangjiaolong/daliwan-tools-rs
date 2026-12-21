@@ -812,6 +812,12 @@ pub fn new_app(cx: &mut Context<App>, window: &mut Window) -> App {
         App::resolve_mode(&pref)
     };
     let license = license::load_state();
+    // 与原版一致：试用已结束且未激活时，打开主界面后提示一次授权弹窗；可直接关闭继续使用，不拦任何功能。
+    let startup_modal = if matches!(&license, LicenseState::Expired { .. }) {
+        Modal::License { input: String::new(), error: None, ok: false }
+    } else {
+        Modal::None
+    };
     sync_component_theme(mode, cx);
 
     // JSON 代码编辑器：行号 + 轻量 JSON 高亮（单文本源，格式化为原地改写，支持撤销）
@@ -846,7 +852,7 @@ pub fn new_app(cx: &mut Context<App>, window: &mut Window) -> App {
         settings,
         mode,
         license,
-        modal: Modal::None,
+        modal: startup_modal,
         open_menu: None,
         show_hidden: false,
         now: chrono::Local::now(),
