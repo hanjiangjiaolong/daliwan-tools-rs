@@ -200,13 +200,20 @@ pub fn svg_to_ico(input: &Path) -> Result<PathBuf, String> {
     if data.is_empty() {
         return Err("SVG 文件为空".into());
     }
+    // 原版（jsvg）把未显式设色的 currentColor 按白色渲染；usvg 默认解析为黑色，
+    // 导致只写 fill/stroke="currentColor" 的图标转出来一片黑。这里给根节点补默认 color=#fff。
+    let patched = std::str::from_utf8(&data).ok().map(inject_default_color);
+    let svg_src: &[u8] = match &patched {
+        Some(s) => s.as_bytes(),
+        None => &data,
+    };
     let opt = usvg::Options {
         resources_dir: std::fs::canonicalize(input).ok().and_then(|p| p.parent().map(|p| p.to_path_buf())),
         ..usvg::Options::default()
     };
     let font_resolver = usvg::FontdbResolver::system();
     let resolvers = usvg::Resolvers { font: &font_resolver, ..usvg::Resolvers::default() };
-    let tree = usvg::Tree::from_data(&data, &opt, &resolvers).map_err(|e| format!("无法解析 SVG：{}", e))?;
+    let tree = usvg::Tree::from_data(svg_src, &opt, &resolvers).map_err(|e| format!("无法解析 SVG：{}", e))?;
     let size = tree.size();
     if size.width() <= 0.0 || size.height() <= 0.0 {
         return Err("SVG 尺寸为空".into());
@@ -251,4 +258,112 @@ pub fn svg_to_ico(input: &Path) -> Result<PathBuf, String> {
     let mut f = std::fs::File::create(&out).map_err(|e| format!("创建 ICO 失败：{}", e))?;
     f.write_all(&ico).map_err(|e| format!("写入 ICO 失败：{}", e))?;
     Ok(out)
+}
+
+/// 根 `<svg>` 起始标签没有 `color` 属性时，注入 `color="#ffffff"`。
+///
+/// 原版用 jsvg，未显式定色的 `currentColor` 默认按白色渲染；Rust 版用 usvg，
+/// 按 CSS 规范默认黑色。很多图标素材只写 `fill="currentColor"` / `stroke="currentColor"`，
+/// 不补默认色就会整个转成黑乎乎一团。显式写了 `color`（属性或 style）的保持原样。
+fn inject_default_color(svg: &str) -> String {
+    let Some(start) = svg.find("<svg") else { return svg.to_string() };
+    let bytes = svg.as_bytes();
+    // 确认是 <svg 元素本身（后跟空白、'>' 或 '/'），而不是注释/其它名字前缀
+    match bytes.get(start + 4) {
+        Some(b) if b.is_ascii_whitespace() || *b == b'>' || *b == b'/' => {}
+        _ => return svg.to_string(),
+    }
+    let mut i = start + 4;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        match quote {
+            Some(q) => {
+                if b == q {
+                    quote = None;
+                }
+            }
+            None => {
+                if b == b'"' || b == b'\'' {
+                    quote = Some(b);
+                } else if b == b'>' {
+                    break;
+                }
+            }
+        }
+        i += 1;
+    }
+    if i >= bytes.len() {
+        return svg.to_string();
+    }
+    if tag_has_attr(&svg[start..i], "color") {
+        return svg.to_string();
+    }
+    let mut out = String::with_capacity(svg.len() + 18);
+    out.push_str(&svg[..i]);
+    out.push_str(" color=\"#ffffff\"");
+    out.push_str(&svg[i..]);
+    out
+}
+
+/// 在标签名之后（`<svg` 起始）扫描属性名，判断是否已有 `color` 属性（忽略大小写）。
+fn tag_has_attr(tag: &str, name: &str) -> bool {
+    let bytes = tag.as_bytes();
+    let mut i = 4; // 跳过 "<svg"
+    while i < bytes.len() {
+        while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b'/') {
+            i += 1;
+        }
+        let ns = i;
+        while i < bytes.len() && !bytes[i].is_ascii_whitespace() && bytes[i] != b'=' && bytes[i] != b'/' {
+            i += 1;
+        }
+        if ns < i && tag[ns..i].eq_ignore_ascii_case(name) {
+            return true;
+        }
+        // 跳过该属性的值（可能带引号、含空格）
+        let mut quote: Option<u8> = None;
+        while i < bytes.len() {
+            let b = bytes[i];
+            match quote {
+                Some(q) => {
+                    if b == q {
+                        quote = None;
+                    }
+                }
+                None => {
+                    if b == b'"' || b == b'\'' {
+                        quote = Some(b);
+                    } else if b.is_ascii_whitespace() {
+                        break;
+                    }
+                }
+            }
+            i += 1;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn injects_default_color_when_missing() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="currentColor"/></svg>"##;
+        let out = inject_default_color(svg);
+        assert!(out.contains(r##"color="#ffffff""##), "应注入默认白色");
+        assert!(out.contains(r##"fill="currentColor""##));
+        assert!(out.ends_with("</svg>"));
+    }
+
+    #[test]
+    fn keeps_explicit_color() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" color="#1677ff" viewBox="0 0 24 24"></svg>"##;
+        assert_eq!(inject_default_color(svg), svg);
+        let svg2 = r##"<svg xmlns="http://www.w3.org/2000/svg" style="color:#e53935" viewBox="0 0 24 24"></svg>"##;
+        let out2 = inject_default_color(svg2);
+        assert!(out2.contains(r##" color="#ffffff""##), "style 定色时仍可注入属性（style 优先级更高）");
+    }
 }

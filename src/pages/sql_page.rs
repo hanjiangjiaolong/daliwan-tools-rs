@@ -124,7 +124,21 @@ pub fn render(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyE
                 .items_center()
                 .justify_between()
                 .child(ui::section_label("拼接结果", &th))
-                .child(ui::hint(SharedString::from(summary), &th)),
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(10.0))
+                        .child(ui::hint(SharedString::from(summary), &th))
+                        .child(ui::btn("sql-copy-result", if copied { BtnKind::CopyDone } else { BtnKind::Copy }, if copied { "已复制" } else { "复制 SQL" }, &th).on_click(cx.listener(|this, _: &gpui::ClickEvent, _w, cx| {
+                            let text = this.sql.output.read(cx).text().to_string();
+                            if !text.is_empty() {
+                                this.copy(&text, "sql-copy", cx);
+                            }
+                            cx.notify();
+                        }))),
+                ),
         )
         .child(out_box)
         .child(status_line(&app.sql.msg, &th))
