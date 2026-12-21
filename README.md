@@ -8,6 +8,12 @@
 - 平台：Windows 10 / 11（x64）
 - 分发：单文件 exe，无控制台窗口，内嵌应用图标
 
+## 界面预览
+
+浅色主题（主界面 · 哈希摘要）：
+
+![大力丸主界面](docs/screenshot-main.png)
+
 ---
 
 ## 功能一览（17 个工具页 + 设置）
@@ -154,4 +160,4 @@ src/
 
 ## 许可证
 
-本项目基于 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 开源。
+本项目基于 **Apache License 2.0** 开源，协议全文见仓库根目录的 [LICENSE](LICENSE) 文件（另有 Apache 官方链接：<https://www.apache.org/licenses/LICENSE-2.0>）。

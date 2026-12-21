@@ -1,5 +1,11 @@
 # 原版界面规范速查（从 app.css / MainView.java / theme-*.css 提炼）
 
+## 当前实现界面截图
+
+![大力丸主界面 · 浅色主题 · 哈希摘要页](screenshot-main.png)
+
+> 上图由本地运行 `target/release/daliwan-tools.exe`（浅色主题，默认哈希摘要页）实际截取，文件位于 `docs/screenshot-main.png`。
+
 ## 窗口
 - 标题「大力丸」；默认最大化；最小宽度约 1080、最小高度约 700（原版常量 MIN_WIDTH/MIN_HEIGHT）。
 - 字体：界面 Microsoft YaHei UI（回退 Segoe UI）；等宽 Cascadia Mono（回退 Consolas）。
