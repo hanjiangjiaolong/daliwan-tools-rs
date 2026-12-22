@@ -67,9 +67,9 @@ impl App {
                                     .text_size(px(11.5))
                                     .text_color(rgb(th.accent))
                                     .on_click(|_, _, _cx| {
-                                        let _ = open::that("https://github.com/daliwan/daliwan-tools");
+                                        let _ = open::that("https://github.com/hanjiangjiaolong/daliwan-tools-rs");
                                     })
-                                    .child("github.com/daliwan/daliwan-tools"),
+                                    .child("github.com/hanjiangjiaolong/daliwan-tools-rs"),
                             ),
                     )
                     .child(div().flex().flex_row().justify_end().pt(px(4.0)).child(
