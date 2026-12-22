@@ -58,18 +58,35 @@ impl App {
                             .flex()
                             .flex_row()
                             .items_center()
-                            .gap(px(8.0))
+                            .gap(px(10.0))
                             .child(ui::hint("开源地址", &th))
                             .child(
                                 div()
-                                    .id("about-link-github")
-                                    .cursor_pointer()
-                                    .text_size(px(11.5))
-                                    .text_color(rgb(th.accent))
-                                    .on_click(|_, _, _cx| {
-                                        let _ = open::that("https://github.com/hanjiangjiaolong/daliwan-tools-rs");
-                                    })
-                                    .child("github.com/hanjiangjiaolong/daliwan-tools-rs"),
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(3.0))
+                                    .child(
+                                        div()
+                                            .id("about-link-github")
+                                            .cursor_pointer()
+                                            .text_size(px(11.5))
+                                            .text_color(rgb(th.accent))
+                                            .on_click(|_, _, _cx| {
+                                                let _ = open::that("https://github.com/hanjiangjiaolong/daliwan-tools-rs");
+                                            })
+                                            .child("github.com/hanjiangjiaolong/daliwan-tools-rs"),
+                                    )
+                                    .child(
+                                        div()
+                                            .id("about-link-gitee")
+                                            .cursor_pointer()
+                                            .text_size(px(11.5))
+                                            .text_color(rgb(th.accent))
+                                            .on_click(|_, _, _cx| {
+                                                let _ = open::that("https://gitee.com/hanjiangjiaolong/daliwan-tools-rs");
+                                            })
+                                            .child("gitee.com/hanjiangjiaolong/daliwan-tools-rs"),
+                                    ),
                             ),
                     )
                     .child(div().flex().flex_row().justify_end().pt(px(4.0)).child(
