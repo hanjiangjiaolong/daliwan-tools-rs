@@ -5,7 +5,7 @@
 
 use gpui::{
     AnyElement, Context, Entity, FocusHandle, Focusable, IntoElement, Render, SharedString,
-    Subscription, Window, div, prelude::*, px, rgb, rgba,
+    Subscription, Window, div, prelude::*, px, relative, rgb, rgba,
 };
 use gpui_component::input::{Input, InputState, Textarea, TextareaState};
 
@@ -35,6 +35,8 @@ pub struct TaOptions {
     pub large_paste_limit: usize,
     pub borderless: bool,
     pub transparent: bool,
+    /// 撑满父容器剩余高度（用于输入/结果分页签后的大编辑区）。
+    pub fill: bool,
     pub radius: f32,
     pub padding_x: f32,
     pub padding_y: f32,
@@ -54,6 +56,7 @@ impl Default for TaOptions {
             large_paste_limit: 0,
             borderless: false,
             transparent: false,
+            fill: false,
             radius: 7.0,
             padding_x: 10.0,
             padding_y: 6.0,
@@ -77,6 +80,7 @@ pub struct TextArea {
     pub rows: usize,
     pub borderless: bool,
     pub transparent: bool,
+    pub fill: bool,
     pub radius: f32,
     pub padding_x: f32,
     pub padding_y: f32,
@@ -162,6 +166,7 @@ impl TextArea {
             rows,
             borderless: opts.borderless,
             transparent: opts.transparent,
+            fill: opts.fill,
             radius: opts.radius,
             padding_x: opts.padding_x,
             padding_y: opts.padding_y,
@@ -307,10 +312,15 @@ impl Render for TextArea {
                     .text_color(rgb(self.colors.text))
                     .text_size(px(self.font_size))
                     .font_family(font)
+                    .when(self.fill, |it| it.h(relative(1.0)))
                     .w_full()
                     .into_any_element()
             }
         };
-        div().w_full().child(el)
+        if self.fill {
+            div().w_full().flex().flex_col().flex_1().min_h(px(0.0)).child(el)
+        } else {
+            div().w_full().child(el)
+        }
     }
 }

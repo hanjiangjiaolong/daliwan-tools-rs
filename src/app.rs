@@ -384,6 +384,11 @@ pub struct DiffState {
     pub result: Option<crate::core::diff::DiffResult>,
     pub last: u64,
     pub msg: Option<(String, bool)>,
+    /// 0 = 输入文本，1 = 查看结果
+    pub tab: usize,
+    /// 拖入文件后显示在栏标题旁的文件名
+    pub left_name: Option<String>,
+    pub right_name: Option<String>,
 }
 
 pub struct ImgMetaState {
@@ -954,7 +959,7 @@ pub fn new_app(cx: &mut Context<App>, window: &mut Window) -> App {
         qr: QrState { preview: None, msg: None, last: 0, scale: 2, level: 1, fg_dark: true, keep_msg_once: false,
             input: dummy(window, cx, ta_colors(TaKind::Area, Theme::of(mode))),
         },
-        diff: DiffState { ignore_case: false, ignore_space: false, inline: true, result: None, last: 0, msg: None,
+        diff: DiffState { ignore_case: false, ignore_space: false, inline: true, result: None, last: 0, msg: None, tab: 0, left_name: None, right_name: None,
             left: dummy(window, cx, ta_colors(TaKind::Area, Theme::of(mode))),
             right: dummy(window, cx, ta_colors(TaKind::Area, Theme::of(mode))),
         },
@@ -1072,8 +1077,8 @@ pub fn new_app(cx: &mut Context<App>, window: &mut Window) -> App {
     let q_in = app.new_ta(window, cx, "qr-input", TaKind::Area, TaOptions { tag: "qr-input", placeholder: "输入要生成二维码的文本或链接，支持中文…", multiline: true, rows: 7, ..Default::default() });
     app.qr.input = q_in;
     // 文本比对页
-    let d_l = app.new_ta(window, cx, "diff-left", TaKind::Area, TaOptions { tag: "diff-left", placeholder: "粘贴原始文本…", multiline: true, rows: 5, ..Default::default() });
-    let d_r = app.new_ta(window, cx, "diff-right", TaKind::Area, TaOptions { tag: "diff-right", placeholder: "粘贴修改后的文本…", multiline: true, rows: 5, ..Default::default() });
+    let d_l = app.new_ta(window, cx, "diff-left", TaKind::Area, TaOptions { tag: "diff-left", placeholder: "粘贴原始文本，或将 .txt 文件拖到这里…", multiline: true, rows: 5, fill: true, ..Default::default() });
+    let d_r = app.new_ta(window, cx, "diff-right", TaKind::Area, TaOptions { tag: "diff-right", placeholder: "粘贴修改后的文本，或将 .txt 文件拖到这里…", multiline: true, rows: 5, fill: true, ..Default::default() });
     app.diff.left = d_l;
     app.diff.right = d_r;
     // OCR 页
