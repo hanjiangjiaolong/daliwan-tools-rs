@@ -47,7 +47,7 @@ calamine = "0.40"
 printpdf = { version = "0.13.4", default-features = false }
 hayro = "0.10.0"
 avif-decode = { version = "3.0.0", default-features = false }
-resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts", "raster-images"] }
 png = "0.18"
 
 [build-dependencies]
