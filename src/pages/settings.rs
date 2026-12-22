@@ -112,6 +112,7 @@ impl App {
             LicenseState::Expired { expired_days, .. } => format!("试用已到期 {} 天", expired_days),
         };
         let machine_for_copy = machine.clone();
+        let machine_copied = self.copied_key == Some("lic-machine");
         let overlay = div()
             .id("modal-license")
             .absolute()
@@ -162,7 +163,7 @@ impl App {
                                     .child(machine.clone()),
                             )
                             .child(
-                                ui::btn("lic-copy-machine", BtnKind::Copy, "复制", &th).on_click(cx.listener(move |this, _: &gpui::ClickEvent, _w, cx| {
+                                ui::btn("lic-copy-machine", if machine_copied { BtnKind::CopyDone } else { BtnKind::Copy }, if machine_copied { "已复制" } else { "复制" }, &th).on_click(cx.listener(move |this, _: &gpui::ClickEvent, _w, cx| {
                                     this.copy(&machine_for_copy, "lic-machine", cx);
                                     cx.notify();
                                 })),
