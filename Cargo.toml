@@ -64,17 +64,20 @@ windows-sys = { version = "0.61", features = [
 
 [profile.dev]
 opt-level = 1
+# 只保留行号表：PDB 体积与链接耗时明显下降，仍能定位 panic 位置
+debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 2
 
-# 发布构建：面向体积优化（单文件、无控制台窗口）
-# - opt-level = "z" + fat LTO：尽量压缩机器码体积，代价是最终链接耗时更长
-# - strip / panic=abort / 单 codegen-unit：去掉调试符号与 unwind 表，减小体积
+# 发布构建：体积与构建速度折中（单文件、无控制台窗口）
+# - opt-level = "z" 仍保留体积倾向；lto 从 "fat" 改为 "thin"（并行 LTO），
+#   codegen-units 放到 16 让后端并行，构建时间预计从 ~5m 降到 ~1~2m
+# - strip / panic=abort：去掉调试符号与 unwind 表，减小体积
 [profile.release]
 opt-level = "z"
-lto = "fat"
-codegen-units = 1
+lto = "thin"
+codegen-units = 16
 strip = true
 panic = "abort"
 debug = false

@@ -77,10 +77,10 @@ cargo run --release
 ```bash
 # 发布构建：单文件、无控制台窗口、内嵌图标
 cargo build --release
-# 产物：target/release/daliwan-tools.exe（约 58 MB）
+# 产物：target/release/daliwan-tools.exe（约 65 MB）
 ```
 
-Release 体积优化（见 `Cargo.toml`）：`opt-level = "z"`、`lto = "fat"`、`codegen-units = 1`、`strip = true`、`panic = "abort"`；并在 `.cargo/config.toml` 中为 MSVC 链接器启用 `/FILEALIGN:512` 与 `/OPT:ICF=1`。`main.rs` 使用 `windows_subsystem = "windows"`（GUI 子系统，双击不弹黑窗）。
+Release 优化策略（见 `Cargo.toml`）：`opt-level = "z"`、`lto = "thin"`、`codegen-units = 16`、`strip = true`、`panic = "abort"`；并在 `.cargo/config.toml` 中为 MSVC 链接器启用 `/FILEALIGN:512` 与 `/OPT:ICF=1`。thin LTO 相比 fat LTO 把二次构建从 ~5.5 分钟压到 ~3 分钟（体积 +6 MB）。`main.rs` 使用 `windows_subsystem = "windows"`（GUI 子系统，双击不弹黑窗）。
 
 > ⚠️ **运行期依赖**：OCR 使用的 ONNX Runtime 需要 `DirectML.dll` 与 exe 同目录。首次构建后可从 `%LOCALAPPDATA%\ort.pyke.io\dfbin\x86_64-pc-windows-msvc\<hash>\DirectML.dll` 复制到 exe 同级目录。
 
