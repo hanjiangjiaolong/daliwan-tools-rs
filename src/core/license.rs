@@ -258,6 +258,20 @@ pub fn activate(code: &str) -> Result<LicenseState, String> {
     Ok(LicenseState::Activated { code: normalized, machine, activated_at: now })
 }
 
+/// 移除本机授权：只删除文件里的 `license.*` 键，保留原有试用记录，
+/// 因此移除后会回到激活前的试用状态（通常已到期）。
+pub fn deactivate() -> Result<LicenseState, String> {
+    let file = license_file();
+    let old = std::fs::read_to_string(&file).map_err(|_| "未找到授权文件".to_string())?;
+    let parsed = parse_props(&old);
+    if !parsed.iter().any(|(k, _)| k.starts_with("license.")) {
+        return Err("当前未激活，无需移除".into());
+    }
+    let props: Vec<(String, String)> = parsed.into_iter().filter(|(k, _)| !k.starts_with("license.")).collect();
+    write_props(&file, &props);
+    Ok(load_state())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

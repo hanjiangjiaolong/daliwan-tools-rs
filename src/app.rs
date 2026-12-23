@@ -96,6 +96,7 @@ pub enum ConfirmAction {
     ResetUi,
     ResetAll,
     Activate(String),
+    Deactivate,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

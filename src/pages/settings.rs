@@ -113,6 +113,7 @@ impl App {
         };
         let machine_for_copy = machine.clone();
         let machine_copied = self.copied_key == Some("lic-machine");
+        let activated = self.license.is_activated();
         let overlay = div()
             .id("modal-license")
             .absolute()
@@ -180,17 +181,38 @@ impl App {
                             .flex()
                             .flex_row()
                             .items_center()
-                            .justify_end()
+                            .justify_between()
                             .gap(px(8.0))
-                            .child(ui::btn("lic-close", BtnKind::Ghost, "关闭", &th).on_click(cx.listener(|this, _: &gpui::ClickEvent, _w, cx| {
-                                this.modal = Modal::None;
-                                cx.notify();
-                            })))
+                            .child(if activated {
+                                ui::btn("lic-deactivate", BtnKind::Danger, "移除授权", &th)
+                                    .on_click(cx.listener(|this, _: &gpui::ClickEvent, _w, cx| {
+                                        this.modal = Modal::Confirm {
+                                            title: "移除授权".into(),
+                                            message: "将删除本机已保存的注册码并回到未激活状态（受原试用期约束）。之后可随时重新激活。".into(),
+                                            action: ConfirmAction::Deactivate,
+                                        };
+                                        cx.notify();
+                                    }))
+                                    .into_any_element()
+                            } else {
+                                div().into_any_element()
+                            })
                             .child(
-                                ui::btn("lic-activate", BtnKind::Primary, "激活", &th).on_click(cx.listener(move |this, _: &gpui::ClickEvent, _w, cx| {
-                                    let code = this.lic_input.read(cx).content().to_string();
-                                    this.activate_code(&code, cx);
-                                })),
+                                div()
+                                    .flex()
+                                    .flex_row()
+                                    .items_center()
+                                    .gap(px(8.0))
+                                    .child(ui::btn("lic-close", BtnKind::Ghost, "关闭", &th).on_click(cx.listener(|this, _: &gpui::ClickEvent, _w, cx| {
+                                        this.modal = Modal::None;
+                                        cx.notify();
+                                    })))
+                                    .child(
+                                        ui::btn("lic-activate", BtnKind::Primary, "激活", &th).on_click(cx.listener(move |this, _: &gpui::ClickEvent, _w, cx| {
+                                            let code = this.lic_input.read(cx).content().to_string();
+                                            this.activate_code(&code, cx);
+                                        })),
+                                    ),
                             ),
                     ),
             );
@@ -241,7 +263,7 @@ impl App {
                                 cx.notify();
                             })))
                             .child(
-                                ui::btn("confirm-ok", if matches!(action, ConfirmAction::ResetAll | ConfirmAction::ResetUi) { BtnKind::Danger } else { BtnKind::Primary }, "确认", &th)
+                                ui::btn("confirm-ok", if matches!(action, ConfirmAction::ResetAll | ConfirmAction::ResetUi | ConfirmAction::Deactivate) { BtnKind::Danger } else { BtnKind::Primary }, "确认", &th)
                                     .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _w, cx| {
                                         this.run_confirm(action_for_ok.clone(), cx);
                                     })),
@@ -617,6 +639,17 @@ impl App {
                 cx.notify();
             }
             ConfirmAction::Activate(code) => self.activate_code(&code, cx),
+            ConfirmAction::Deactivate => match license::deactivate() {
+                Ok(state) => {
+                    self.license = state;
+                    self.modal = Modal::License { input: String::new(), error: None, ok: false };
+                    cx.notify();
+                }
+                Err(e) => {
+                    self.modal = Modal::License { input: String::new(), error: Some(e), ok: false };
+                    cx.notify();
+                }
+            },
         }
     }
 }
