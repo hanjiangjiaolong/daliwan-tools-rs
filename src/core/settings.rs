@@ -16,6 +16,8 @@ pub struct Settings {
     pub window_height: Option<f32>,
     pub window_maximized: bool,
     pub image_compress_level: String,
+    /// 上次停留的页面标识（nav 项的 key），启动时据此恢复；空表示未记录。
+    pub last_page: String,
     /// 其它键值原样保留（外部右键菜单等配置）
     pub extra: BTreeMap<String, String>,
 }
@@ -30,6 +32,7 @@ impl Default for Settings {
             window_height: None,
             window_maximized: false,
             image_compress_level: "normal".into(),
+            last_page: String::new(),
             extra: BTreeMap::new(),
         }
     }
@@ -77,6 +80,7 @@ impl Settings {
                 "window.height" => s.window_height = value.parse().ok(),
                 "window.maximized" => s.window_maximized = value.eq_ignore_ascii_case("true"),
                 "image.compress.level" => s.image_compress_level = value,
+                "nav.last" => s.last_page = value,
                 _ => {
                     s.extra.insert(key, value);
                 }
@@ -96,6 +100,7 @@ impl Settings {
         if let Some(h) = self.window_height { map.insert("window.height".into(), format!("{:.0}", h)); }
         map.insert("window.maximized".into(), self.window_maximized.to_string());
         map.insert("image.compress.level".into(), self.image_compress_level.clone());
+        if !self.last_page.is_empty() { map.insert("nav.last".into(), self.last_page.clone()); }
         for (k, v) in map {
             if k == "nav.hidden" && v.is_empty() { continue; }
             text.push_str(&format!("{}={}\n", k, v));

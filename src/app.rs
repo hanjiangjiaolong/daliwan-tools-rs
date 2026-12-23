@@ -81,6 +81,34 @@ pub fn nav_item(id: PageId) -> &'static NavItem {
     NAV.iter().find(|n| n.id == id).unwrap()
 }
 
+/// 页面在 settings.properties 中持久化的标识（与 nav.hidden 的 key 一致）。
+pub fn page_key(id: PageId) -> &'static str {
+    if id == PageId::Settings { "settings" } else { nav_item(id).key }
+}
+
+/// 由持久化的页面标识还原 PageId。
+pub fn page_from_key(key: &str) -> Option<PageId> {
+    NAV.iter().find(|n| n.key == key).map(|n| n.id)
+}
+
+/// 第一个未被隐藏的导航页；若全部隐藏则退回哈希摘要，避免落到空白页。
+pub fn first_visible_page(settings: &Settings) -> PageId {
+    NAV.iter()
+        .find(|n| !settings.hidden.iter().any(|h| h == n.key))
+        .map(|n| n.id)
+        .unwrap_or(PageId::Hash)
+}
+
+/// 启动时恢复上次停留的页面；该页已被隐藏、未记录或标识无效时退回第一个可见页。
+pub fn startup_page(settings: &Settings) -> PageId {
+    if let Some(id) = page_from_key(&settings.last_page) {
+        if !settings.hidden.iter().any(|h| h == page_key(id)) {
+            return id;
+        }
+    }
+    first_visible_page(settings)
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Modal {
     None,
@@ -610,6 +638,14 @@ impl App {
         }
         self.page = page;
         self.open_menu = None;
+        // 记住上次停留的页面，下次启动恢复（设置页只是临时入口，不记录）
+        if page != PageId::Settings {
+            let key = page_key(page);
+            if self.settings.last_page != key {
+                self.settings.last_page = key.to_string();
+                self.settings.save();
+            }
+        }
         cx.notify();
     }
 
@@ -853,9 +889,10 @@ pub fn new_app(cx: &mut Context<App>, window: &mut Window) -> App {
     });
     sql_editor.update(cx, |st, cx| st.set_highlighter_factory(crate::ui::sql_editor::factory(), cx));
 
+    let start_page = startup_page(&settings);
     let mut app = App {
-        page: PageId::Hash,
-        prev_page: PageId::Hash,
+        page: start_page,
+        prev_page: start_page,
         frame_styled: false,
         theme_pref: pref,
         settings,

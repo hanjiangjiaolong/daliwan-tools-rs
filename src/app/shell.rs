@@ -285,8 +285,8 @@ impl App {
                 ui::btn("hdr-back", BtnKind::Ghost, "返回", &th)
                     .child(icon("back", 13.0, th.text_2))
                     .on_click(cx.listener(move |this, _: &gpui::ClickEvent, _w, cx| {
-                        this.page = if prev == PageId::Settings { PageId::Hash } else { prev };
-                        cx.notify();
+                        let target = if prev == PageId::Settings { crate::app::first_visible_page(&this.settings) } else { prev };
+                        this.navigate(target, cx);
                     })),
             );
         }
