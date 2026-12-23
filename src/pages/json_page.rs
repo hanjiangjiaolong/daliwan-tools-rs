@@ -13,10 +13,10 @@ use crate::ui::{self, BtnKind};
 use gpui::{
     Anchor, AnchoredPositionMode, AnyElement, ClickEvent, Context, ExternalPaths, FontWeight,
     IntoElement, MouseButton, ParentElement, ScrollStrategy, SharedString, Styled, WeakEntity, Window,
-    anchored, deferred, div, prelude::*, px, relative, rgb, uniform_list,
+    anchored, deferred, div, prelude::*, px, relative, rgb, transparent_black, uniform_list,
 };
 use gpui_component::input::Editor;
-use gpui_component::scroll::ScrollableElement;
+use gpui_component::scroll::{Scrollbar, ScrollbarMode, ScrollableElement};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -1723,19 +1723,49 @@ fn render_table_view(app: &mut App, th: &Theme, weak: &WeakEntity<App>, cx: &mut
         .child(header)
         .child(div().flex().flex_col().flex_1().min_h(px(0.0)).child(body));
 
-    // 外层：横向滚动
+    // 内层：横向滚动
     let scroller = div()
         .id("json-table-x")
         .flex()
         .flex_col()
         .flex_1()
         .min_h(px(0.0))
+        .w_full()
         .overflow_x_scrollbar()
+        .child(table_content);
+
+    // 外层：圆角/边框/背景，右侧叠加纵向滚动条（绑定 uniform_list 的滚动句柄，视口取外层布局尺寸，
+    // 保证内容比视口宽、横向滚动时滑块仍贴在可视区右缘）
+    let thumb = rgb(th.scroll);
+    let thumb_hover = rgb(th.scroll_hover);
+    let scroller = div()
+        .id("json-table-box")
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .overflow_hidden()
         .rounded(px(8.0))
         .bg(rgb(th.input_bg))
         .border_1()
         .border_color(rgb(th.border))
-        .child(table_content);
+        .child(scroller)
+        .child(
+            Scrollbar::vertical(&scroll)
+                .id("json-table-v-scrollbar")
+                .mode(ScrollbarMode::Hover)
+                .viewport_from_layout()
+                .styles(move |styles| {
+                    styles
+                        .track(|s| s.bg(transparent_black()).width(px(8.0)))
+                        .track_hover(|s| s.bg(transparent_black()).width(px(8.0)))
+                        .track_active(|s| s.bg(transparent_black()).width(px(8.0)))
+                        .thumb(|s| s.bg(thumb).width(px(4.0)).inset(px(2.0)).radius(px(2.0)).min_length(px(28.0)))
+                        .thumb_hover(|s| s.bg(thumb_hover).width(px(5.0)).inset(px(1.5)).radius(px(2.5)))
+                        .thumb_active(|s| s.bg(thumb_hover).width(px(5.0)).inset(px(1.5)).radius(px(2.5)))
+                }),
+        );
 
     let _ = (weak_list, cx);
     area = area.child(scroller);
