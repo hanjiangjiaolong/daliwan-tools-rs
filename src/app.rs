@@ -334,6 +334,9 @@ pub struct JsonState {
     pub table_truncated_columns: bool,
     pub table_hint: String,
     pub table_scroll: gpui::UniformListScrollHandle,
+    /// 表格横向滚动句柄（原生 overflow_x_scroll + 手绘水平滚动条，避免 gpui-component
+    /// 的 overflow_x_scrollbar 把普通鼠标滚轮纵向增量强行转成横向滚动）
+    pub table_x_scroll: gpui::ScrollHandle,
     /// 查找命中的单元格 (行, 数据列)
     pub table_focus: Option<(usize, usize)>,
     // 查找
@@ -940,6 +943,7 @@ pub fn new_app(cx: &mut Context<App>, window: &mut Window) -> App {
             table_truncated_columns: false,
             table_hint: String::new(),
             table_scroll: gpui::UniformListScrollHandle::new(),
+            table_x_scroll: gpui::ScrollHandle::new(),
             table_focus: None,
             find_open: false,
             focus: cx.focus_handle(),

@@ -605,6 +605,7 @@ fn choose_source(app: &mut App, cx: &mut Context<App>, idx: usize) {
     }
     app.json.table_focus = None;
     app.json.table_scroll = gpui::UniformListScrollHandle::new();
+    app.json.table_x_scroll = gpui::ScrollHandle::new();
     sync_table_cache(app);
     recompute_matches(app, cx);
     if app.json.find_open && !app.json.find_query.is_empty() {
@@ -1672,6 +1673,7 @@ fn render_table_view(app: &mut App, th: &Theme, weak: &WeakEntity<App>, cx: &mut
 
     let row_count = rows.len();
     let scroll = app.json.table_scroll.clone();
+    let x_scroll = app.json.table_x_scroll.clone();
     let focus = app.json.table_focus;
     let weak_list = weak.clone();
     let widths_list = widths.clone();
@@ -1723,7 +1725,9 @@ fn render_table_view(app: &mut App, th: &Theme, weak: &WeakEntity<App>, cx: &mut
         .child(header)
         .child(div().flex().flex_col().flex_1().min_h(px(0.0)).child(body));
 
-    // 内层：横向滚动
+    // 内层：横向滚动。这里用原生 overflow_x_scroll + restrict_scroll_to_axis，而不用
+    // overflow_x_scrollbar：后者的水平滚动遮罩会在 capture 阶段把普通鼠标滚轮的纵向增量
+    // 转成横向滚动并拦截事件，导致内层列表收不到滚轮、无法上下滚动。
     let scroller = div()
         .id("json-table-x")
         .flex()
@@ -1731,13 +1735,17 @@ fn render_table_view(app: &mut App, th: &Theme, weak: &WeakEntity<App>, cx: &mut
         .flex_1()
         .min_h(px(0.0))
         .w_full()
-        .overflow_x_scrollbar()
+        .overflow_x_scroll()
+        .restrict_scroll_to_axis()
+        .track_scroll(&x_scroll)
         .child(table_content);
 
-    // 外层：圆角/边框/背景，右侧叠加纵向滚动条（绑定 uniform_list 的滚动句柄，视口取外层布局尺寸，
-    // 保证内容比视口宽、横向滚动时滑块仍贴在可视区右缘）
+    // 外层：圆角/边框/背景，右侧/底部叠加纵向与横向滚动条（视口取外层布局尺寸，
+    // 保证内容比视口宽、横向滚动时纵向滑块仍贴在可视区右缘）
     let thumb = rgb(th.scroll);
     let thumb_hover = rgb(th.scroll_hover);
+    let thumb_h = rgb(th.scroll);
+    let thumb_h_hover = rgb(th.scroll_hover);
     let scroller = div()
         .id("json-table-box")
         .relative()
@@ -1764,6 +1772,21 @@ fn render_table_view(app: &mut App, th: &Theme, weak: &WeakEntity<App>, cx: &mut
                         .thumb(|s| s.bg(thumb).width(px(4.0)).inset(px(2.0)).radius(px(2.0)).min_length(px(28.0)))
                         .thumb_hover(|s| s.bg(thumb_hover).width(px(5.0)).inset(px(1.5)).radius(px(2.5)))
                         .thumb_active(|s| s.bg(thumb_hover).width(px(5.0)).inset(px(1.5)).radius(px(2.5)))
+                }),
+        )
+        .child(
+            Scrollbar::horizontal(&x_scroll)
+                .id("json-table-h-scrollbar")
+                .mode(ScrollbarMode::Hover)
+                .viewport_from_layout()
+                .styles(move |styles| {
+                    styles
+                        .track(|s| s.bg(transparent_black()).width(px(8.0)))
+                        .track_hover(|s| s.bg(transparent_black()).width(px(8.0)))
+                        .track_active(|s| s.bg(transparent_black()).width(px(8.0)))
+                        .thumb(|s| s.bg(thumb_h).width(px(4.0)).inset(px(2.0)).radius(px(2.0)).min_length(px(28.0)))
+                        .thumb_hover(|s| s.bg(thumb_h_hover).width(px(5.0)).inset(px(1.5)).radius(px(2.5)))
+                        .thumb_active(|s| s.bg(thumb_h_hover).width(px(5.0)).inset(px(1.5)).radius(px(2.5)))
                 }),
         );
 
