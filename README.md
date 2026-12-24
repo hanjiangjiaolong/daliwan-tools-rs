@@ -119,20 +119,25 @@ daliwan-tools.exe --compress-image "大图.png" --compress-level small   # high 
 ```
 src/
 ├─ main.rs            # 入口：GUI 子系统、命令行分发
-├─ app.rs             # 应用状态、主渲染、弹窗、主题与导航
+├─ app.rs             # 应用模块入口（声明 app/ 下子模块并对外再导出）
+├─ app/state.rs       # 页面标识与导航、弹窗 / 菜单枚举、各页面状态结构体与 App
+├─ app/init.rs        # 窗口初始尺寸、组件库主题同步、new_app 初始化
+├─ app/methods.rs     # App 通用方法（主题、复制、文本域登记、计时、导航、弹窗分发）
+├─ app/render.rs      # Render 实现：侧栏 / 顶栏 / 当前页面 / 浮层与弹窗组装
 ├─ app/shell.rs       # 侧栏 / 顶栏绘制（品牌区、分组导航、页头、状态按钮）
 ├─ theme.rs           # Fluent 风格深 / 浅色语义色板
 ├─ icons.rs           # 内嵌 24×24 线性 SVG 图标资产
 ├─ winframe.rs        # Windows 原生标题栏深色模式与着色（DWM）
 ├─ ui/                # 通用组件（按钮 / 复选框 / 开关 / 下拉 / 菜单 / 文本域封装）
 ├─ pages/             # 各功能页（仅负责本页状态初始化与 render）
+│   └─ json_page/     # JSON 页按职责拆分：actions / render / tree / table / find / ctx_menu
 └─ core/              # 纯逻辑层：哈希、编码、加解密、RSA、JSON、SQL、Diff、
                       # 图片元数据、PDF、授权、设置，带单元测试（cargo test）
    └─ convert/        # 右键菜单 / 命令行共用的文件转换动作
 ```
 
 - `docs/ui-spec.md`：从原版提炼的界面规范速查
-- 逻辑层含 15 个单元测试，可运行 `cargo test`
+- 逻辑层单元测试可运行 `cargo test`（当前 44 个用例）
 
 ---
 
