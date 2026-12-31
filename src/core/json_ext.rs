@@ -248,6 +248,8 @@ pub fn tree_node_at<'a>(root: &'a TreeNode, segments: &[usize]) -> Option<&'a Tr
 // ---------------------------------------------------------------- 查找
 
 /// 在文本里找出所有不重叠的出现位置（UTF-8 字节区间），大小写可选。
+/// 文本视图已改用编辑器内置搜索会话着色，本函数目前仅保留作单测与备用实现。
+#[allow(dead_code)]
 pub fn find_all(text: &str, query: &str, case_sensitive: bool) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     if query.is_empty() || query.len() > text.len() {

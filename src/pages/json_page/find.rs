@@ -2,6 +2,29 @@
 
 use super::*;
 
+use gpui_component::input::EditorState;
+
+/// 让编辑器内置搜索会话的「当前匹配」与查找条索引保持一致。
+/// `next_search_match` / `previous_search_match` 会同步推进 matcher 的当前项并滚动到可见区。
+fn align_editor_search(st: &mut EditorState, cx: &mut Context<EditorState>, target: usize) {
+    let total = st.search_session().matcher.len();
+    if total == 0 {
+        return;
+    }
+    let target = target.min(total - 1);
+    for _ in 0..=total {
+        let cur = st.search_session().matcher.current_match_index();
+        if cur == target {
+            return;
+        }
+        if target > cur {
+            st.next_search_match(cx);
+        } else {
+            st.previous_search_match(cx);
+        }
+    }
+}
+
 // ---------------------------------------------------------------- 查找
 
 pub fn on_find_changed(app: &mut App, cx: &mut Context<App>) {
@@ -24,7 +47,7 @@ pub fn match_count(app: &App) -> usize {
     }
 }
 
-pub fn recompute_matches(app: &mut App, _cx: &mut Context<App>) {
+pub fn recompute_matches(app: &mut App, cx: &mut Context<App>) {
     let q = app.json.find_query.clone();
     let cs = app.json.find_case;
     app.json.text_matches.clear();
@@ -32,6 +55,10 @@ pub fn recompute_matches(app: &mut App, _cx: &mut Context<App>) {
     app.json.cell_matches.clear();
     if q.is_empty() {
         app.json.find_index = -1;
+        if app.json.mode == 0 {
+            let ed = app.json.editor.clone();
+            ed.update(cx, |st, cx| st.close_search(cx));
+        }
         if app.json.mode == 1 {
             rebuild_tree_rows(app);
         }
@@ -39,8 +66,17 @@ pub fn recompute_matches(app: &mut App, _cx: &mut Context<App>) {
     }
     match app.json.mode {
         0 => {
-            let text = app.json.last_seen.clone();
-            app.json.text_matches = json_ext::find_all(&text, &q, cs);
+            // 文本视图交给编辑器内置搜索会话着色：全部匹配一种底色，当前匹配更突出
+            let ed = app.json.editor.clone();
+            let case_insensitive = !cs;
+            let (ranges, cur) = ed.update(cx, |st, cx| {
+                st.set_search_query(q.clone(), case_insensitive, cx);
+                let m = st.search_session().matcher.clone();
+                let ranges: Vec<(usize, usize)> = m.matched_ranges().iter().map(|r| (r.start, r.end)).collect();
+                (ranges, m.current())
+            });
+            app.json.text_matches = ranges;
+            app.json.find_index = cur.map(|i| i as i32).unwrap_or(-1);
         }
         1 => {
             if let Some(tree) = app.json.tree.clone() {
@@ -86,6 +122,7 @@ pub fn jump_to_match(app: &mut App, cx: &mut Context<App>) {
             if let Some(&(s, e)) = app.json.text_matches.get(i) {
                 let ed = app.json.editor.clone();
                 ed.update(cx, |st, cx| {
+                    align_editor_search(st, cx, i);
                     st.set_selected_range(s..e, cx);
                 });
             }
@@ -127,7 +164,10 @@ pub fn close_find(app: &mut App, window: &mut Window, cx: &mut Context<App>) {
     app.json.find_open = false;
     if app.json.mode == 0 {
         let ed = app.json.editor.clone();
-        ed.update(cx, |st, cx| st.focus(window, cx));
+        ed.update(cx, |st, cx| {
+            st.close_search(cx);
+            st.focus(window, cx);
+        });
     } else {
         window.focus(&app.json.focus, cx);
     }
@@ -140,5 +180,10 @@ pub fn open_find(app: &mut App, window: &mut Window, cx: &mut Context<App>) {
     app.json.ctx_menu = None;
     let inp = app.json.find_input.clone();
     inp.update(cx, |ta, cx| ta.focus(window, cx));
+    // 关闭查找条时清掉了高亮；重新打开且保留关键词时恢复匹配与高亮
+    if !app.json.find_query.is_empty() {
+        recompute_matches(app, cx);
+        jump_to_match(app, cx);
+    }
     cx.notify();
 }
